@@ -1,0 +1,16 @@
+{
+  "target_time": "18:00:05",
+  "target_date": null,
+  "send_delay_ms": 120,
+  "ntp_servers": [
+    "time.apple.com",
+    "pool.ntp.org",
+    "time.google.com"
+  ],
+  "latency_probe_host": "www.qq.com",
+  "latency_probe_interval_sec": 1,
+  "click_confirm_countdown_sec": 5,
+  "dry_run": true,
+  "click_x": null,
+  "click_y": null
+}

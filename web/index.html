@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>朋友圈抢车bot · 公网页面</title>
+  <style>
+    :root {
+      --bg: #08110d;
+      --panel: rgba(15, 32, 25, 0.84);
+      --panel-strong: rgba(18, 40, 30, 0.96);
+      --line: rgba(110, 204, 145, 0.18);
+      --text: #ecf9ef;
+      --muted: #a3c7ae;
+      --accent: #72f1a0;
+      --accent-strong: #39d476;
+      --warning: #ffd166;
+      --danger: #ff8e8e;
+      --ok: #8cf0af;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "PingFang SC", "Helvetica Neue", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(114, 241, 160, 0.14), transparent 24%),
+        radial-gradient(circle at 84% 10%, rgba(57, 212, 118, 0.10), transparent 18%),
+        linear-gradient(145deg, #07110c 0%, #091711 45%, #0d2218 100%);
+      min-height: 100vh;
+    }
+    .page {
+      width: min(1280px, calc(100vw - 24px));
+      margin: 18px auto 48px;
+    }
+    .hero, .grid {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .hero { grid-template-columns: 1.35fr 0.95fr; }
+    .grid { grid-template-columns: 1.2fr 1fr; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+    .hero-main {
+      padding: 28px;
+      background:
+        linear-gradient(135deg, rgba(114, 241, 160, 0.08), rgba(114, 241, 160, 0.02)),
+        var(--panel-strong);
+    }
+    .hero-side, .panel {
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(114, 241, 160, 0.10);
+      border: 1px solid rgba(114, 241, 160, 0.25);
+      color: #defeea;
+      font-size: 13px;
+    }
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+    .sub, .note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    .note { font-size: 14px; }
+    .metric, .status-box, .summary-box, .logs, .history-list {
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .metric { padding: 16px 18px; }
+    .metric-label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .panel h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .field { display: grid; gap: 8px; }
+    label { font-size: 13px; color: var(--muted); }
+    input, textarea {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: "SF Mono", "Menlo", monospace;
+      line-height: 1.5;
+    }
+    .actions, .mini-actions, .pill-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    button, .mini-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7df2a5, #37d373);
+      color: #0a2313;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-danger {
+      background: rgba(255, 142, 142, 0.15);
+      color: #ffd8d8;
+      border: 1px solid rgba(255, 142, 142, 0.22);
+    }
+    .status-box, .summary-box { padding: 16px 18px; }
+    .logs, .history-list { padding: 16px; }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.06);
+    }
+    .status-row:last-child { border-bottom: 0; }
+    .status-row span:first-child { color: var(--muted); }
+    .status-row span:last-child { text-align: right; }
+    .logs {
+      min-height: 220px;
+      white-space: pre-wrap;
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow: auto;
+    }
+    .history-list {
+      min-height: 280px;
+      display: grid;
+      gap: 10px;
+    }
+    .history-item {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .history-item strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .pill {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .guide {
+      display: grid;
+      gap: 12px;
+    }
+    .guide-step {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.05);
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+    .guide-step strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    @media (max-width: 980px) {
+      .hero, .grid, .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+      .page { width: min(100vw - 18px, 1280px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-main card">
+        <div class="badge">公网网页前端 · 观测闭环增强版</div>
+        <h1>朋友圈抢车bot</h1>
+        <p class="sub">
+          这个页面面向“公网中继 + 本地代理”架构。真正的点击仍发生在各自 Mac 上，但现在每次运行都会持久化保存历史，
+          支持回填“偏晚/偏早多少 ms”，并自动给出下一次更稳的 <code>send_delay_ms</code> 建议。
+        </p>
+      </div>
+      <div class="hero-side card">
+        <div class="metric">
+          <div class="metric-label">连接状态</div>
+          <div class="metric-value" id="heroConnection">未连接</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">设备在线</div>
+          <div class="metric-value" id="heroOnline">--</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">建议 send_delay_ms</div>
+          <div class="metric-value" id="heroSuggestedDelay">--</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>设备配对</h2>
+          <p class="note">先在你的 Mac 上运行本地代理，它会打印配对令牌和配对链接。这个页面只会控制拥有该配对令牌的设备。</p>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pair_token">pair_token</label>
+            <input id="pair_token" placeholder="从本地代理复制配对令牌">
+          </div>
+          <div class="field">
+            <label for="deviceNameDisplay">当前设备</label>
+            <input id="deviceNameDisplay" disabled placeholder="未连接设备">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="connectBtn">连接设备</button>
+          <button class="btn-secondary" id="disconnectBtn">断开当前配对</button>
+          <button class="btn-secondary" id="refreshBtn">立即刷新状态</button>
+        </div>
+        <div class="status-box">
+          <div class="status-row"><span>设备在线</span><span id="deviceOnline">--</span></div>
+          <div class="status-row"><span>最后心跳</span><span id="lastSeenAt">--</span></div>
+          <div class="status-row"><span>设备 ID</span><span id="deviceId">--</span></div>
+          <div class="status-row"><span>浏览器本地时间</span><span id="serverTimeLocal">--</span></div>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>运行配置</h2>
+          <p class="note">保存后会写回那台 Mac 上的 <code>config.json</code>。建议让延迟探测持续跑起来，再看均值、P90 和抖动。</p>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="target_time">target_time</label>
+            <input id="target_time" placeholder="18:00:05">
+          </div>
+          <div class="field">
+            <label for="target_date">target_date（留空表示今天/明天自动推算）</label>
+            <input id="target_date" placeholder="2026-05-20">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="send_delay_ms">send_delay_ms</label>
+            <input id="send_delay_ms" type="number" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="latency_probe_host">latency_probe_host</label>
+            <input id="latency_probe_host">
+          </div>
+          <div class="field">
+            <label for="latency_probe_interval_sec">latency_probe_interval_sec</label>
+            <input id="latency_probe_interval_sec" type="number" min="0.2" step="0.1">
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="click_confirm_countdown_sec">click_confirm_countdown_sec</label>
+            <input id="click_confirm_countdown_sec" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label for="dry_run">dry_run</label>
+            <input id="dry_run" placeholder="true / false">
+          </div>
+          <div class="field">
+            <label for="coords">点击坐标</label>
+            <input id="coords" disabled placeholder="未校准">
+          </div>
+        </div>
+        <div class="field">
+          <label for="ntp_servers">ntp_servers（每行一个）</label>
+          <textarea id="ntp_servers"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="saveConfigBtn">保存配置到设备</button>
+          <button class="btn-secondary" id="syncTimeBtn">NTP 校准</button>
+          <button class="btn-secondary" id="probeBtn">单次延迟测试</button>
+          <button class="btn-secondary" id="latencyStartBtn">启动持续延迟测试</button>
+          <button class="btn-secondary" id="latencyStopBtn">停止持续延迟测试</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>运行与状态</h2>
+          <p class="note">正式运行仍会要求输入 <code>YES</code>。所有命令都会发给你本机的代理执行。</p>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="calibrateBtn">安全校准坐标</button>
+          <button class="btn-secondary" id="dryRunBtn">当前配置 dry-run</button>
+          <button class="btn-secondary" id="testDryRunBtn">5 秒后 dry-run 测试</button>
+          <button class="btn-danger" id="runBtn">正式运行</button>
+          <button class="btn-danger" id="stopBtn">取消等待中的任务</button>
+        </div>
+        <div class="status-box">
+          <div class="status-row"><span>system time</span><span id="systemTime">--</span></div>
+          <div class="status-row"><span>NTP 校准时间</span><span id="adjustedTime">--</span></div>
+          <div class="status-row"><span>NTP 偏移</span><span id="offsetMs">0 ms</span></div>
+          <div class="status-row"><span>目标时间</span><span id="targetDisplay">--</span></div>
+          <div class="status-row"><span>预计点击时间</span><span id="clickDisplay">--</span></div>
+          <div class="status-row"><span>运行状态</span><span id="runStatus">idle</span></div>
+          <div class="status-row"><span>run_id</span><span id="runIdDisplay">--</span></div>
+          <div class="status-row"><span>网络环境</span><span id="networkEnvDisplay">--</span></div>
+          <div class="status-row"><span>网络健康</span><span id="networkHealthDisplay">--</span></div>
+          <div class="status-row"><span>click_error_ms</span><span id="clickErrorDisplay">--</span></div>
+          <div class="status-row"><span>click_call_ms</span><span id="clickCallDisplay">--</span></div>
+          <div class="status-row"><span>RTT（最近 / 平均 / p90 / stdev）</span><span id="latencyDisplay">--</span></div>
+        </div>
+        <div class="logs" id="logsBox">等待设备状态…</div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>观测闭环</h2>
+          <p class="note">正数表示“你观察到结果偏晚”；负数表示“你观察到结果偏早”。系统会根据最近反馈中位数给出新的 delay 建议。</p>
+        </div>
+        <div class="summary-box">
+          <div class="status-row"><span>建议 send_delay_ms</span><span id="suggestedDelay">--</span></div>
+          <div class="status-row"><span>建议调整量</span><span id="suggestedAdjustment">--</span></div>
+          <div class="status-row"><span>反馈样本数</span><span id="feedbackCount">0</span></div>
+          <div class="status-row"><span>建议来源</span><span id="recommendationScope">--</span></div>
+          <div class="status-row"><span>可信度</span><span id="feedbackConfidence">low</span></div>
+          <div class="status-row"><span>说明</span><span id="recommendationNote">--</span></div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="feedbackRunId">反馈 run_id</label>
+            <input id="feedbackRunId" placeholder="会自动填最近一次正式运行">
+          </div>
+          <div class="field">
+            <label for="feedbackDeltaMs">observed_delta_ms</label>
+            <input id="feedbackDeltaMs" type="number" step="1" placeholder="晚 200ms 填 200；早 120ms 填 -120">
+          </div>
+        </div>
+        <div class="field">
+          <label for="feedbackNotes">观察备注</label>
+          <textarea id="feedbackNotes" placeholder="例如：看起来还是慢半拍；这次网络一般；体感差不多正好"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="saveFeedbackBtn">保存这次观察结果</button>
+          <button class="btn-secondary" id="applySuggestedDelayBtn">套用建议并保存配置</button>
+        </div>
+        <div class="pill-row">
+          <div class="pill">正数反馈 = 结果偏晚，应让点击更早，也就是把 send_delay_ms 调大</div>
+          <div class="pill">负数反馈 = 结果偏早，应让点击更晚，也就是把 send_delay_ms 调小</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>最近运行历史</h2>
+          <p class="note">这里显示设备本地持久化的最近运行记录。新的任务不会覆盖旧任务日志。</p>
+        </div>
+        <div class="history-list" id="historyList">暂无历史记录</div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>使用提醒</h2>
+          <p class="note">这个网页只是控制面板。真正的辅助功能权限必须开给运行本地代理的程序。</p>
+        </div>
+        <div class="guide">
+          <div class="guide-step"><strong>1. 先在 Mac 上启动本地代理</strong>运行 <code>python3 wechat_click_agent.py --server https://你的域名</code>，然后复制它打印出来的配对链接。</div>
+          <div class="guide-step"><strong>2. 辅助功能开给代理所在程序</strong>如果代理是在 <code>Terminal</code> 里跑，就给 <code>Terminal</code> 开“系统设置 → 隐私与安全性 → 辅助功能”。不是给浏览器开。</div>
+          <div class="guide-step"><strong>3. 让 RTT 连续采样</strong>建议先让持续延迟测试跑几十秒，看均值、P90 和 stdev，再决定这轮要不要冲点。</div>
+          <div class="guide-step"><strong>4. 正式运行后回填反馈</strong>你对结果的观察，就是下一轮建议 delay 的训练数据。样本多了以后，这个建议会比单次 RTT 参考稳得多。</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const appState = {
+      pairToken: "",
+      latestDevice: null,
+      configDirty: false,
+      hasLoadedConfig: false,
+      transientLogs: [],
+    };
+    const configFieldIds = [
+      "target_time",
+      "target_date",
+      "send_delay_ms",
+      "latency_probe_host",
+      "latency_probe_interval_sec",
+      "click_confirm_countdown_sec",
+      "dry_run",
+      "ntp_servers",
+    ];
+
+    function qs(id) { return document.getElementById(id); }
+    function formatMs(value) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) return "N/A";
+      return `${Number(value).toFixed(1)} ms`;
+    }
+    function escapeHtml(text) {
+      return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+    function addUiLog(message) {
+      const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      appState.transientLogs.push(`[${now}] ${message}`);
+      appState.transientLogs = appState.transientLogs.slice(-80);
+      const box = qs("logsBox");
+      if (box) {
+        box.innerHTML = escapeHtml(appState.transientLogs.join("\n"));
+      }
+    }
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!response.ok) throw new Error(data.error || `请求失败: ${response.status}`);
+      return data;
+    }
+    function collectConfig() {
+      return {
+        target_time: qs("target_time").value.trim(),
+        target_date: qs("target_date").value.trim() || null,
+        send_delay_ms: Number(qs("send_delay_ms").value),
+        latency_probe_host: qs("latency_probe_host").value.trim(),
+        latency_probe_interval_sec: Number(qs("latency_probe_interval_sec").value),
+        click_confirm_countdown_sec: Number(qs("click_confirm_countdown_sec").value),
+        dry_run: qs("dry_run").value.trim().toLowerCase() === "true",
+        ntp_servers: qs("ntp_servers").value.split("\n").map(item => item.trim()).filter(Boolean),
+        click_x: appState.latestDevice?.snapshot?.config?.click_x ?? null,
+        click_y: appState.latestDevice?.snapshot?.config?.click_y ?? null,
+      };
+    }
+    function applyConfig(config = {}) {
+      const canApplyEditableFields = !appState.configDirty || !appState.hasLoadedConfig;
+      if (canApplyEditableFields) {
+        qs("target_time").value = config.target_time ?? "";
+        qs("target_date").value = config.target_date ?? "";
+        qs("send_delay_ms").value = config.send_delay_ms ?? 0;
+        qs("latency_probe_host").value = config.latency_probe_host ?? "";
+        qs("latency_probe_interval_sec").value = config.latency_probe_interval_sec ?? 1;
+        qs("click_confirm_countdown_sec").value = config.click_confirm_countdown_sec ?? 5;
+        qs("dry_run").value = String(Boolean(config.dry_run));
+        qs("ntp_servers").value = (config.ntp_servers || []).join("\n");
+        appState.hasLoadedConfig = true;
+      }
+      qs("coords").value = (config.click_x !== null && config.click_x !== undefined && config.click_y !== null && config.click_y !== undefined)
+        ? `${config.click_x}, ${config.click_y}`
+        : "未校准";
+    }
+    function renderHistory(history = {}) {
+      const recommendation = history.recommendation || {};
+      const recentRuns = history.recent_runs || [];
+      qs("suggestedDelay").textContent = recommendation.recommended_send_delay_ms ?? "--";
+      qs("suggestedAdjustment").textContent = recommendation.recommended_adjustment_ms === undefined
+        ? "--"
+        : `${recommendation.recommended_adjustment_ms >= 0 ? "+" : ""}${recommendation.recommended_adjustment_ms} ms`;
+      qs("feedbackCount").textContent = recommendation.feedback_count ?? 0;
+      qs("recommendationScope").textContent = recommendation.recommendation_scope === "environment"
+        ? `当前网络 (${recommendation.environment_feedback_count || 0})`
+        : `全局样本 (${recommendation.global_feedback_count || 0})`;
+      qs("feedbackConfidence").textContent = recommendation.confidence || "low";
+      qs("recommendationNote").textContent = recommendation.note || "--";
+      qs("heroSuggestedDelay").textContent = recommendation.recommended_send_delay_ms ?? "--";
+
+      const suggestedRunId = recommendation.pending_feedback_run_id || recommendation.latest_real_run_id || "";
+      if (!qs("feedbackRunId").value || qs("feedbackRunId").dataset.autofill !== "manual") {
+        qs("feedbackRunId").value = suggestedRunId;
+        qs("feedbackRunId").dataset.autofill = "auto";
+      }
+
+      const box = qs("historyList");
+      if (!recentRuns.length) {
+        box.textContent = "暂无历史记录";
+        return;
+      }
+      box.innerHTML = recentRuns.map(item => `
+        <div class="history-item">
+          <strong>#${escapeHtml(item.run_short_id || item.run_id || "--")} · ${escapeHtml(item.dry_run ? "dry-run" : "正式运行")} · ${escapeHtml(item.status || "--")}</strong>
+          <div>run_id: ${escapeHtml(item.run_id || "--")}</div>
+          <div>started_at: ${escapeHtml(item.started_at || "--")}</div>
+          <div>planned_click: ${escapeHtml(item.planned_click_time || "--")}</div>
+          <div>actual_click: ${escapeHtml(item.actual_click_time || "--")}</div>
+          <div>send_delay_ms: ${escapeHtml(String(item.send_delay_ms ?? "--"))} | offset_ms: ${escapeHtml(String(item.offset_ms ?? "--"))}</div>
+          <div>network: ${escapeHtml(item.network_environment?.ssid || item.network_environment?.network_kind || "--")} | health: ${escapeHtml(item.network_health?.level || "--")}</div>
+          <div>latency latest/avg/p90/stdev: ${escapeHtml(String(item.latency_latest_ms ?? "--"))} / ${escapeHtml(String(item.latency_avg_ms ?? "--"))} / ${escapeHtml(String(item.latency_p90_ms ?? "--"))} / ${escapeHtml(String(item.latency_stdev_ms ?? "--"))}</div>
+          <div>click_error_ms: ${escapeHtml(String(item.click_error_ms ?? "--"))} | click_call_ms: ${escapeHtml(String(item.click_call_ms ?? "--"))}</div>
+          <div>WeChat 连接观测: ${item.wechat_observation_summary ? escapeHtml(`连接变化 ${item.wechat_observation_summary.connection_count_delta ?? "--"}，新增端点 ${item.wechat_observation_summary.new_endpoint_count ?? 0}`) : "暂无"}</div>
+          <div>feedback: ${item.feedback ? escapeHtml(`${item.feedback.observed_delta_ms} ms · ${item.feedback.direction || ""} ${item.feedback.notes ? `· ${item.feedback.notes}` : ""}`) : "尚未回填"}</div>
+          <div class="mini-actions">
+            <button class="mini-btn" data-action="use-run-id" data-run-id="${escapeHtml(item.run_id || "")}">用这个 run_id 填反馈</button>
+            <button class="mini-btn" data-action="fill-feedback" data-run-id="${escapeHtml(item.run_id || "")}" data-feedback="${item.feedback ? escapeHtml(String(item.feedback.observed_delta_ms)) : ""}">快速回填</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function renderSnapshot(device) {
+      appState.latestDevice = device;
+      qs("deviceNameDisplay").value = device.device_name || "未命名设备";
+      qs("deviceOnline").textContent = device.online ? "在线" : "离线";
+      qs("lastSeenAt").textContent = device.last_seen_at || "--";
+      qs("deviceId").textContent = device.device_id || "--";
+      qs("heroConnection").textContent = "已配对";
+      qs("heroOnline").textContent = device.online ? "在线" : "离线";
+
+      const snapshot = device.snapshot || {};
+      const config = snapshot.config || {};
+      const clock = snapshot.clock || {};
+      const run = snapshot.run || {};
+      const latency = snapshot.latency || {};
+      const networkEnvironment = snapshot.network_environment || {};
+      const networkHealth = snapshot.network_health || {};
+
+      applyConfig(config);
+      renderHistory(snapshot.history || {});
+
+      qs("systemTime").textContent = clock.system_time || "--";
+      qs("adjustedTime").textContent = clock.adjusted_time || "--";
+      qs("offsetMs").textContent = formatMs(clock.offset_ms);
+      qs("targetDisplay").textContent = run.target_time || "--";
+      qs("clickDisplay").textContent = run.planned_click_time || "--";
+      qs("runStatus").textContent = run.status || "idle";
+      qs("runIdDisplay").textContent = run.run_id || "--";
+      qs("networkEnvDisplay").textContent =
+        `${networkEnvironment.network_kind || "--"} · ${networkEnvironment.ssid || networkEnvironment.interface || "--"}`;
+      qs("networkHealthDisplay").textContent =
+        `${networkHealth.level || "--"} · ${networkHealth.reason || "--"}`;
+      qs("clickErrorDisplay").textContent = formatMs(run.click_error_ms);
+      qs("clickCallDisplay").textContent = formatMs(run.click_call_ms);
+      qs("latencyDisplay").textContent =
+        `${formatMs(latency.latest_ms)} / ${formatMs(latency.avg_ms)} / ${formatMs(latency.p90_ms)} / ${formatMs(latency.stdev_ms)}`;
+      const runLogs = (run.logs || snapshot.logs || []).slice(-120);
+      const logs = [...appState.transientLogs, ...runLogs].slice(-160);
+      qs("logsBox").innerHTML = logs.length ? escapeHtml(logs.join("\n")) : "暂无日志";
+    }
+    async function fetchDevice() {
+      if (!appState.pairToken) return;
+      const device = await api(`/api/ui/device?pair_token=${encodeURIComponent(appState.pairToken)}`);
+      renderSnapshot(device);
+    }
+    async function sendCommand(commandType, payload = {}) {
+      if (!appState.pairToken) throw new Error("请先输入 pair_token 并连接设备");
+      return api("/api/ui/command", {
+        method: "POST",
+        body: JSON.stringify({
+          pair_token: appState.pairToken,
+          command_type: commandType,
+          payload,
+        }),
+      });
+    }
+    async function connectPairToken() {
+      const token = qs("pair_token").value.trim();
+      if (!token) throw new Error("请先输入 pair_token");
+      appState.pairToken = token;
+      localStorage.setItem("pair_token", token);
+      const url = new URL(window.location.href);
+      url.searchParams.set("pair_token", token);
+      history.replaceState({}, "", url.toString());
+      await fetchDevice();
+    }
+    function disconnectPairToken() {
+      appState.pairToken = "";
+      appState.latestDevice = null;
+      localStorage.removeItem("pair_token");
+      qs("pair_token").value = "";
+      qs("deviceNameDisplay").value = "";
+      qs("heroConnection").textContent = "未连接";
+      qs("heroOnline").textContent = "--";
+      qs("heroSuggestedDelay").textContent = "--";
+      qs("logsBox").textContent = "等待设备状态…";
+      qs("historyList").textContent = "暂无历史记录";
+    }
+
+    qs("connectBtn").addEventListener("click", async () => { try { await connectPairToken(); } catch (err) { alert(err.message); }});
+    qs("disconnectBtn").addEventListener("click", () => disconnectPairToken());
+    qs("refreshBtn").addEventListener("click", async () => { try { await fetchDevice(); } catch (err) { alert(err.message); }});
+    qs("saveConfigBtn").addEventListener("click", async () => {
+      try {
+        await sendCommand("save_config", { config: collectConfig() });
+        appState.configDirty = false;
+        await fetchDevice();
+        alert("配置命令已发送到设备。");
+      } catch (err) { alert(err.message); }
+    });
+    qs("syncTimeBtn").addEventListener("click", async () => { try { await sendCommand("sync_time", {}); } catch (err) { alert(err.message); }});
+    qs("probeBtn").addEventListener("click", async () => { try { await sendCommand("probe_latency_once", {}); } catch (err) { alert(err.message); }});
+    qs("latencyStartBtn").addEventListener("click", async () => { try { await sendCommand("start_latency_probe", {}); } catch (err) { alert(err.message); }});
+    qs("latencyStopBtn").addEventListener("click", async () => { try { await sendCommand("stop_latency_probe", {}); } catch (err) { alert(err.message); }});
+    qs("calibrateBtn").addEventListener("click", async () => {
+      const button = qs("calibrateBtn");
+      try {
+        const secs = Number(qs("click_confirm_countdown_sec").value) || 5;
+        const ok = confirm(`请先在那台 Mac 上手动打开微信朋友圈评论窗口，然后把鼠标移到发送按钮中心。\n点击确定后，设备会倒计时 ${secs} 秒并记录坐标，不会执行点击。`);
+        if (!ok) return;
+        button.disabled = true;
+        button.textContent = `校准中 ${secs}s...`;
+        addUiLog(`开始安全校准：请在 ${secs} 秒内把那台 Mac 的鼠标移到发送按钮中心。`);
+        const result = await sendCommand("calibrate_and_save", { countdown_sec: secs });
+        const clickX = result.click_x ?? result.snapshot?.config?.click_x;
+        const clickY = result.click_y ?? result.snapshot?.config?.click_y;
+        if (clickX !== undefined && clickY !== undefined) {
+          qs("coords").value = `${clickX}, ${clickY}`;
+          addUiLog(`校准完成：坐标已保存为 ${clickX}, ${clickY}。`);
+        } else {
+          addUiLog("校准命令已完成，正在刷新设备状态。");
+        }
+        appState.configDirty = false;
+        await fetchDevice();
+        if (clickX !== undefined && clickY !== undefined) {
+          qs("coords").value = `${clickX}, ${clickY}`;
+        }
+      } catch (err) {
+        addUiLog(`校准失败：${err.message}`);
+        alert(err.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = "安全校准坐标";
+      }
+    });
+    qs("dryRunBtn").addEventListener("click", async () => {
+      try {
+        const config = collectConfig();
+        await sendCommand("start_run", {
+          dry_run: true,
+          target_time: config.target_time,
+          target_date: config.target_date,
+          send_delay_ms: config.send_delay_ms,
+        });
+      } catch (err) { alert(err.message); }
+    });
+    qs("testDryRunBtn").addEventListener("click", async () => {
+      try { await sendCommand("test_dry_run", { seconds_from_now: 5 }); } catch (err) { alert(err.message); }
+    });
+    qs("runBtn").addEventListener("click", async () => {
+      try {
+        const config = collectConfig();
+        const confirmText = prompt("正式运行前请输入 YES 确认：");
+        if (confirmText !== "YES") { alert("未输入 YES，已取消。"); return; }
+        await sendCommand("start_run", {
+          dry_run: false,
+          target_time: config.target_time,
+          target_date: config.target_date,
+          send_delay_ms: config.send_delay_ms,
+          confirm_text: confirmText,
+        });
+      } catch (err) { alert(err.message); }
+    });
+    qs("stopBtn").addEventListener("click", async () => {
+      try { await sendCommand("stop_run", {}); } catch (err) { alert(err.message); }
+    });
+    qs("saveFeedbackBtn").addEventListener("click", async () => {
+      try {
+        qs("feedbackRunId").dataset.autofill = "manual";
+        await sendCommand("record_feedback", {
+          run_id: qs("feedbackRunId").value.trim(),
+          observed_delta_ms: Number(qs("feedbackDeltaMs").value),
+          notes: qs("feedbackNotes").value.trim(),
+        });
+        qs("feedbackDeltaMs").value = "";
+        qs("feedbackNotes").value = "";
+      } catch (err) { alert(err.message); }
+    });
+    qs("applySuggestedDelayBtn").addEventListener("click", async () => {
+      try {
+        await sendCommand("apply_recommended_delay", {});
+        appState.configDirty = false;
+        await fetchDevice();
+        alert("建议 delay 已写回设备配置。");
+      } catch (err) { alert(err.message); }
+    });
+    qs("historyList").addEventListener("click", async (event) => {
+      const target = event.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+      const runId = target.dataset.runId || "";
+      if (action === "use-run-id") {
+        qs("feedbackRunId").value = runId;
+        qs("feedbackRunId").dataset.autofill = "manual";
+        return;
+      }
+      if (action === "fill-feedback") {
+        qs("feedbackRunId").value = runId;
+        qs("feedbackRunId").dataset.autofill = "manual";
+        const deltaText = prompt("请输入 observed_delta_ms。晚 200ms 填 200；早 120ms 填 -120。", target.dataset.feedback || "");
+        if (deltaText === null) return;
+        const notes = prompt("可选：输入这次观察备注。", qs("feedbackNotes").value || "");
+        await sendCommand("record_feedback", {
+          run_id: runId,
+          observed_delta_ms: Number(deltaText),
+          notes: notes || "",
+        });
+      }
+    });
+    async function bootstrap() {
+      for (const id of configFieldIds) {
+        const el = qs(id);
+        if (el) {
+          el.addEventListener("input", () => {
+            appState.configDirty = true;
+          });
+        }
+      }
+      const url = new URL(window.location.href);
+      const tokenFromUrl = url.searchParams.get("pair_token");
+      const tokenFromStorage = localStorage.getItem("pair_token");
+      const token = tokenFromUrl || tokenFromStorage || "";
+      if (token) {
+        qs("pair_token").value = token;
+        appState.pairToken = token;
+        try { await fetchDevice(); } catch (err) { qs("logsBox").textContent = `设备状态获取失败: ${err.message}`; }
+      }
+      setInterval(async () => {
+        qs("serverTimeLocal").textContent = new Date().toLocaleString();
+        if (!appState.pairToken) return;
+        try { await fetchDevice(); } catch (err) { qs("logsBox").textContent = `设备状态获取失败: ${err.message}`; }
+      }, 1000);
+    }
+    bootstrap();
+  </script>
+</body>
+</html>

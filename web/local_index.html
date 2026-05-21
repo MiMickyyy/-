@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>朋友圈抢车bot · 本地增强版</title>
+  <style>
+    :root {
+      --bg: #08120d;
+      --panel: rgba(15, 34, 24, 0.84);
+      --panel-strong: rgba(20, 44, 32, 0.96);
+      --line: rgba(117, 196, 146, 0.20);
+      --text: #edf9ef;
+      --muted: #a7c8af;
+      --accent: #72f1a0;
+      --accent-strong: #39d476;
+      --warning: #ffd166;
+      --danger: #ff8e8e;
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+      --radius: 22px;
+      --radius-sm: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "PingFang SC", "Helvetica Neue", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(114, 241, 160, 0.14), transparent 24%),
+        radial-gradient(circle at 84% 10%, rgba(57, 212, 118, 0.10), transparent 18%),
+        linear-gradient(145deg, #07110c 0%, #091711 45%, #0d2218 100%);
+      min-height: 100vh;
+    }
+
+    .page {
+      width: min(1280px, calc(100vw - 24px));
+      margin: 18px auto 48px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-main {
+      padding: 28px;
+      background:
+        linear-gradient(135deg, rgba(114, 241, 160, 0.08), rgba(114, 241, 160, 0.02)),
+        var(--panel-strong);
+    }
+
+    .hero-side {
+      padding: 22px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(114, 241, 160, 0.10);
+      border: 1px solid rgba(114, 241, 160, 0.25);
+      color: #defeea;
+      font-size: 13px;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 15px;
+      max-width: 760px;
+    }
+
+    .metric {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      padding: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: "SF Mono", "Menlo", monospace;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms ease, opacity 140ms ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7df2a5, #37d373);
+      color: #0a2313;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-danger {
+      background: rgba(255, 142, 142, 0.15);
+      color: #ffd8d8;
+      border: 1px solid rgba(255, 142, 142, 0.22);
+    }
+
+    .status-box, .logs, .history-list, .summary-box {
+      border-radius: 18px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .status-box, .summary-box { padding: 16px 18px; }
+    .logs, .history-list { padding: 16px; }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+
+    .status-row:last-child { border-bottom: 0; }
+    .status-row span:first-child { color: var(--muted); }
+    .status-row span:last-child { text-align: right; }
+
+    .logs {
+      min-height: 220px;
+      white-space: pre-wrap;
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow: auto;
+    }
+
+    .history-list {
+      min-height: 280px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      line-height: 1.6;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .history-item strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .guide {
+      display: grid;
+      gap: 12px;
+    }
+
+    .guide-step {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .guide-step strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .ok { color: #8cf0af; }
+    .warn { color: var(--warning); }
+    .danger { color: var(--danger); }
+    code {
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 0.95em;
+    }
+
+    @media (max-width: 980px) {
+      .hero, .grid, .form-grid, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .page { width: min(100vw - 18px, 1280px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="hero-main card">
+        <div class="badge">本地增强版 · 持久化历史 · 反馈回填 · 自动建议 delay</div>
+        <h1>朋友圈抢车bot</h1>
+        <p class="sub">
+          这个版本不再只看一次点击，而是把每次 dry-run / 正式运行的时间、偏移、延迟统计和点击结果保存起来。
+          你可以在观察到真实结果后回填“比目标晚了多少 ms / 早了多少 ms”，页面会据此自动给出更稳的 <code>send_delay_ms</code> 建议。
+        </p>
+      </div>
+      <div class="hero-side card">
+        <div class="metric">
+          <div class="metric-label">校准后当前时间</div>
+          <div class="metric-value" id="heroAdjustedTime">--:--:--.---</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">NTP 偏移</div>
+          <div class="metric-value" id="heroOffset">0 ms</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">建议 send_delay_ms</div>
+          <div class="metric-value" id="heroSuggestedDelay">--</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>运行配置</h2>
+          <p class="note">目标时间是你希望评论尽量到达的时刻；脚本会在 <code>target_time - send_delay_ms</code> 执行一次点击。</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="target_time">target_time</label>
+            <input id="target_time" placeholder="18:00:05">
+          </div>
+          <div class="field">
+            <label for="target_date">target_date（留空表示今天/明天自动推算）</label>
+            <input id="target_date" placeholder="2026-05-20">
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="send_delay_ms">send_delay_ms</label>
+            <input id="send_delay_ms" type="number" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="latency_probe_host">latency_probe_host</label>
+            <input id="latency_probe_host">
+          </div>
+          <div class="field">
+            <label for="latency_probe_interval_sec">latency_probe_interval_sec</label>
+            <input id="latency_probe_interval_sec" type="number" min="0.2" step="0.1">
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="click_confirm_countdown_sec">click_confirm_countdown_sec</label>
+            <input id="click_confirm_countdown_sec" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label for="dry_run">dry_run</label>
+            <input id="dry_run" placeholder="true / false">
+          </div>
+          <div class="field">
+            <label for="coords">点击坐标</label>
+            <input id="coords" disabled placeholder="未校准">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ntp_servers">ntp_servers（每行一个）</label>
+          <textarea id="ntp_servers"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="saveConfigBtn">保存配置</button>
+          <button class="btn-secondary" id="syncTimeBtn">立即 NTP 校准</button>
+          <button class="btn-secondary" id="probeBtn">单次延迟测试</button>
+          <button class="btn-secondary" id="latencyStartBtn">启动持续延迟测试</button>
+          <button class="btn-secondary" id="latencyStopBtn">停止持续延迟测试</button>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>当前状态</h2>
+          <p class="note">这里显示当前运行态、本次本地点击精度，以及网络稳定性指标。</p>
+        </div>
+        <div class="status-box">
+          <div class="status-row"><span>system time</span><span id="systemTime">--</span></div>
+          <div class="status-row"><span>NTP 校准时间</span><span id="adjustedTime">--</span></div>
+          <div class="status-row"><span>NTP 偏移</span><span id="offsetMs">0 ms</span></div>
+          <div class="status-row"><span>目标时间</span><span id="targetDisplay">--</span></div>
+          <div class="status-row"><span>预计点击时间</span><span id="clickDisplay">--</span></div>
+          <div class="status-row"><span>剩余时间</span><span id="remainingDisplay">--</span></div>
+          <div class="status-row"><span>运行状态</span><span id="runStatus">idle</span></div>
+          <div class="status-row"><span>run_id</span><span id="runIdDisplay">--</span></div>
+          <div class="status-row"><span>网络环境</span><span id="networkEnvDisplay">--</span></div>
+          <div class="status-row"><span>网络健康</span><span id="networkHealthDisplay">--</span></div>
+          <div class="status-row"><span>click_error_ms</span><span id="clickErrorDisplay">--</span></div>
+          <div class="status-row"><span>click_call_ms</span><span id="clickCallDisplay">--</span></div>
+          <div class="status-row"><span>RTT（最近 / 平均 / p90 / stdev）</span><span id="latencyDisplay">--</span></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="calibrateBtn">安全校准坐标</button>
+          <button class="btn-secondary" id="dryRunBtn">按当前配置 dry-run</button>
+          <button class="btn-secondary" id="testDryRunBtn">5 秒后 dry-run 测试</button>
+          <button class="btn-danger" id="runBtn">正式运行</button>
+          <button class="btn-danger" id="stopBtn">取消等待中的任务</button>
+        </div>
+
+        <div class="logs" id="logsBox">等待状态更新…</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>观测闭环</h2>
+          <p class="note">正式运行之后，如果你观察到“结果比目标晚了多少 ms / 早了多少 ms”，把这个值填回来。正数表示偏晚，负数表示偏早。</p>
+        </div>
+
+        <div class="summary-box">
+          <div class="status-row"><span>建议 send_delay_ms</span><span id="suggestedDelay">--</span></div>
+          <div class="status-row"><span>建议调整量</span><span id="suggestedAdjustment">--</span></div>
+          <div class="status-row"><span>反馈样本数</span><span id="feedbackCount">0</span></div>
+          <div class="status-row"><span>建议来源</span><span id="recommendationScope">--</span></div>
+          <div class="status-row"><span>可信度</span><span id="feedbackConfidence">low</span></div>
+          <div class="status-row"><span>说明</span><span id="recommendationNote">--</span></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="feedbackRunId">反馈 run_id</label>
+            <input id="feedbackRunId" placeholder="会自动填最近一次正式运行">
+          </div>
+          <div class="field">
+            <label for="feedbackDeltaMs">observed_delta_ms</label>
+            <input id="feedbackDeltaMs" type="number" step="1" placeholder="晚 200ms 填 200；早 120ms 填 -120">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="feedbackNotes">观察备注</label>
+          <textarea id="feedbackNotes" placeholder="例如：显示上看起来总是慢半拍；这次 Wi-Fi 抖动比较大；评论看上去几乎正好"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="saveFeedbackBtn">保存这次观察结果</button>
+          <button class="btn-secondary" id="applySuggestedDelayBtn">套用建议并保存配置</button>
+          <button class="btn-secondary" id="exportHistoryBtn">导出历史 JSON</button>
+        </div>
+
+        <div class="pill-row">
+          <div class="pill">正数反馈 = 你观察到结果偏晚，应让点击更早，也就是把 send_delay_ms 调大</div>
+          <div class="pill">负数反馈 = 你观察到结果偏早，应让点击更晚，也就是把 send_delay_ms 调小</div>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>最近运行历史</h2>
+          <p class="note">这里会持久化保存最近的 dry-run / 正式运行。新的任务不会再覆盖掉旧任务日志。</p>
+        </div>
+        <div class="history-list" id="historyList">暂无历史记录</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel card">
+        <div>
+          <h2>推荐使用流程</h2>
+          <p class="note">增强版的重点是“跑一轮 -> 观察结果 -> 回填反馈 -> 下一轮更准”。</p>
+        </div>
+        <div class="guide">
+          <div class="guide-step"><strong>1. 先让网络探测跑起来</strong>点“启动持续延迟测试”，先积累几十秒 RTT 样本。这样你能看到平均值、P90 和抖动，而不是只看一个瞬时值。</div>
+          <div class="guide-step"><strong>2. 先 dry-run，再正式运行</strong>dry-run 确认时间、坐标和窗口状态都正确；正式运行前再确认评论窗口已手动打开、内容已手动输入。</div>
+          <div class="guide-step"><strong>3. 正式运行后回填结果</strong>如果你观察到“整体总是慢约 200ms”，就在 observed_delta_ms 里填 <code>200</code>；如果整体偏早 120ms，就填 <code>-120</code>。</div>
+          <div class="guide-step"><strong>4. 用建议 delay 收敛</strong>页面会根据最近反馈的中位数给出新的 <code>send_delay_ms</code>。样本越多、波动越小，建议越稳。</div>
+        </div>
+      </div>
+
+      <div class="panel card">
+        <div>
+          <h2>提醒</h2>
+          <p class="note">这个版本能把本地动作和经验调参做得更稳，但还是不能保证微信服务器最终入库时刻绝对等于目标时间。</p>
+        </div>
+        <div class="guide">
+          <div class="guide-step"><strong>为什么要人工回填</strong>脚本能精确记录“本地什么时候点了”，但不能直接知道“微信服务器什么时候算真正生效”。所以最靠谱的办法，是把你的实际观察结果回填回来做闭环。</div>
+          <div class="guide-step"><strong>如何看网络稳不稳</strong>如果 RTT 平均值不高，但 <code>stdev</code> 和 <code>p90</code> 很大，说明抖动大。抖动大的时候，不建议只凭一次结果就大改 send_delay_ms。</div>
+          <div class="guide-step"><strong>持久化历史在哪里</strong>所有历史都会保存到项目目录下的 <code>run_history.json</code>。你也可以直接点“导出历史 JSON”备份。</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const configFieldIds = [
+      "target_time",
+      "target_date",
+      "send_delay_ms",
+      "latency_probe_host",
+      "latency_probe_interval_sec",
+      "click_confirm_countdown_sec",
+      "dry_run",
+      "ntp_servers",
+    ];
+    const uiState = {
+      configDirty: false,
+      hasLoadedConfig: false,
+      transientLogs: [],
+    };
+
+    function qs(id) {
+      return document.getElementById(id);
+    }
+
+    function formatMs(value) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) return "N/A";
+      return `${Number(value).toFixed(1)} ms`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function addUiLog(message) {
+      const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      uiState.transientLogs.push(`[${now}] ${message}`);
+      uiState.transientLogs = uiState.transientLogs.slice(-80);
+      const box = qs("logsBox");
+      if (box) {
+        box.innerHTML = escapeHtml(uiState.transientLogs.join("\n"));
+      }
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!response.ok) {
+        throw new Error(data.error || `请求失败: ${response.status}`);
+      }
+      return data;
+    }
+
+    function collectConfig() {
+      const coordNumbers = (qs("coords").value || "").match(/-?\d+/g);
+      return {
+        target_time: qs("target_time").value.trim(),
+        target_date: qs("target_date").value.trim() || null,
+        send_delay_ms: Number(qs("send_delay_ms").value),
+        latency_probe_host: qs("latency_probe_host").value.trim(),
+        latency_probe_interval_sec: Number(qs("latency_probe_interval_sec").value),
+        click_confirm_countdown_sec: Number(qs("click_confirm_countdown_sec").value),
+        dry_run: qs("dry_run").value.trim().toLowerCase() === "true",
+        ntp_servers: qs("ntp_servers").value.split("\n").map(item => item.trim()).filter(Boolean),
+        click_x: coordNumbers && coordNumbers.length >= 2 ? Number(coordNumbers[0]) : null,
+        click_y: coordNumbers && coordNumbers.length >= 2 ? Number(coordNumbers[1]) : null,
+      };
+    }
+
+    function applyConfig(config = {}) {
+      const canApplyEditableFields = !uiState.configDirty || !uiState.hasLoadedConfig;
+      if (canApplyEditableFields) {
+        qs("target_time").value = config.target_time ?? "";
+        qs("target_date").value = config.target_date ?? "";
+        qs("send_delay_ms").value = config.send_delay_ms ?? 0;
+        qs("latency_probe_host").value = config.latency_probe_host ?? "";
+        qs("latency_probe_interval_sec").value = config.latency_probe_interval_sec ?? 1;
+        qs("click_confirm_countdown_sec").value = config.click_confirm_countdown_sec ?? 5;
+        qs("dry_run").value = String(Boolean(config.dry_run));
+        qs("ntp_servers").value = (config.ntp_servers || []).join("\n");
+        uiState.hasLoadedConfig = true;
+      }
+      if (config.click_x !== null && config.click_x !== undefined && config.click_y !== null && config.click_y !== undefined) {
+        qs("coords").value = `${config.click_x}, ${config.click_y}`;
+      } else {
+        qs("coords").value = "未校准";
+      }
+    }
+
+    function renderHistory(history = {}) {
+      const recommendation = history.recommendation || {};
+      const recentRuns = history.recent_runs || [];
+
+      qs("suggestedDelay").textContent = recommendation.recommended_send_delay_ms ?? "--";
+      qs("suggestedAdjustment").textContent = recommendation.recommended_adjustment_ms === undefined
+        ? "--"
+        : `${recommendation.recommended_adjustment_ms >= 0 ? "+" : ""}${recommendation.recommended_adjustment_ms} ms`;
+      qs("feedbackCount").textContent = recommendation.feedback_count ?? 0;
+      qs("recommendationScope").textContent = recommendation.recommendation_scope === "environment"
+        ? `当前网络 (${recommendation.environment_feedback_count || 0})`
+        : `全局样本 (${recommendation.global_feedback_count || 0})`;
+      qs("feedbackConfidence").textContent = recommendation.confidence || "low";
+      qs("recommendationNote").textContent = recommendation.note || "--";
+      qs("heroSuggestedDelay").textContent = recommendation.recommended_send_delay_ms ?? "--";
+
+      const suggestedRunId = recommendation.pending_feedback_run_id || recommendation.latest_real_run_id || "";
+      if (!qs("feedbackRunId").value || qs("feedbackRunId").dataset.autofill !== "manual") {
+        qs("feedbackRunId").value = suggestedRunId;
+        qs("feedbackRunId").dataset.autofill = "auto";
+      }
+
+      const box = qs("historyList");
+      if (!recentRuns.length) {
+        box.textContent = "暂无历史记录";
+        return;
+      }
+
+      box.innerHTML = recentRuns.map(item => `
+        <div class="history-item">
+          <strong>#${escapeHtml(item.run_short_id || item.run_id || "--")} · ${escapeHtml(item.dry_run ? "dry-run" : "正式运行")} · ${escapeHtml(item.status || "--")}</strong>
+          <div>run_id: ${escapeHtml(item.run_id || "--")}</div>
+          <div>started_at: ${escapeHtml(item.started_at || "--")}</div>
+          <div>planned_click: ${escapeHtml(item.planned_click_time || "--")}</div>
+          <div>actual_click: ${escapeHtml(item.actual_click_time || "--")}</div>
+          <div>send_delay_ms: ${escapeHtml(String(item.send_delay_ms ?? "--"))} | offset_ms: ${escapeHtml(String(item.offset_ms ?? "--"))}</div>
+          <div>network: ${escapeHtml(item.network_environment?.ssid || item.network_environment?.network_kind || "--")} | health: ${escapeHtml(item.network_health?.level || "--")}</div>
+          <div>latency latest/avg/p90/stdev: ${escapeHtml(String(item.latency_latest_ms ?? "--"))} / ${escapeHtml(String(item.latency_avg_ms ?? "--"))} / ${escapeHtml(String(item.latency_p90_ms ?? "--"))} / ${escapeHtml(String(item.latency_stdev_ms ?? "--"))}</div>
+          <div>click_error_ms: ${escapeHtml(String(item.click_error_ms ?? "--"))} | click_call_ms: ${escapeHtml(String(item.click_call_ms ?? "--"))}</div>
+          <div>WeChat 连接观测: ${item.wechat_observation_summary ? escapeHtml(`连接变化 ${item.wechat_observation_summary.connection_count_delta ?? "--"}，新增端点 ${item.wechat_observation_summary.new_endpoint_count ?? 0}`) : "暂无"}</div>
+          <div>feedback: ${item.feedback ? escapeHtml(`${item.feedback.observed_delta_ms} ms · ${item.feedback.direction || ""} ${item.feedback.notes ? `· ${item.feedback.notes}` : ""}`) : "尚未回填"}</div>
+          <div>message: ${escapeHtml(item.message || "--")}</div>
+          <div class="mini-actions">
+            <button class="mini-btn" data-action="use-run-id" data-run-id="${escapeHtml(item.run_id || "")}">用这个 run_id 填反馈</button>
+            <button class="mini-btn" data-action="fill-feedback" data-run-id="${escapeHtml(item.run_id || "")}" data-feedback="${item.feedback ? escapeHtml(String(item.feedback.observed_delta_ms)) : ""}">快速回填</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderSnapshot(snapshot) {
+      const clock = snapshot.clock || {};
+      const config = snapshot.config || {};
+      const latency = snapshot.latency || {};
+      const run = snapshot.run || {};
+      const networkEnvironment = snapshot.network_environment || {};
+      const networkHealth = snapshot.network_health || {};
+
+      applyConfig(config);
+      renderHistory(snapshot.history || {});
+
+      qs("systemTime").textContent = clock.system_time || "--";
+      qs("adjustedTime").textContent = clock.adjusted_time || "--";
+      qs("offsetMs").textContent = formatMs(clock.offset_ms);
+      qs("targetDisplay").textContent = run.target_time || "--";
+      qs("clickDisplay").textContent = run.planned_click_time || "--";
+      qs("remainingDisplay").textContent = run.remaining_ms === null || run.remaining_ms === undefined
+        ? "--"
+        : `${(Number(run.remaining_ms) / 1000).toFixed(3)} s`;
+      qs("runStatus").textContent = run.status || "idle";
+      qs("runIdDisplay").textContent = run.run_id || "--";
+      qs("networkEnvDisplay").textContent =
+        `${networkEnvironment.network_kind || "--"} · ${networkEnvironment.ssid || networkEnvironment.interface || "--"}`;
+      qs("networkHealthDisplay").textContent =
+        `${networkHealth.level || "--"} · ${networkHealth.reason || "--"}`;
+      qs("clickErrorDisplay").textContent = formatMs(run.click_error_ms);
+      qs("clickCallDisplay").textContent = formatMs(run.click_call_ms);
+      qs("latencyDisplay").textContent =
+        `${formatMs(latency.latest_ms)} / ${formatMs(latency.avg_ms)} / ${formatMs(latency.p90_ms)} / ${formatMs(latency.stdev_ms)}`;
+      qs("heroAdjustedTime").textContent = clock.adjusted_time || "--:--:--.---";
+      qs("heroOffset").textContent = formatMs(clock.offset_ms);
+
+      const runLogs = (run.logs || snapshot.logs || []).slice(-120);
+      const logs = [...uiState.transientLogs, ...runLogs].slice(-160);
+      qs("logsBox").innerHTML = logs.length ? escapeHtml(logs.join("\n")) : "暂无日志";
+    }
+
+    async function refreshStatus() {
+      const snapshot = await api("/api/status");
+      renderSnapshot(snapshot);
+    }
+
+    qs("saveConfigBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/config", {
+          method: "POST",
+          body: JSON.stringify({ config: collectConfig() }),
+        });
+        uiState.configDirty = false;
+        await refreshStatus();
+        alert("配置已保存。");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("syncTimeBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/time-sync", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("probeBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/latency/probe", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("latencyStartBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/latency/start", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("latencyStopBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/latency/stop", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("calibrateBtn").addEventListener("click", async () => {
+      const button = qs("calibrateBtn");
+      try {
+        const secs = Number(qs("click_confirm_countdown_sec").value) || 5;
+        const ok = confirm(
+          `请先手动打开微信朋友圈评论窗口，并把鼠标移到发送按钮中心。\n` +
+          `点击确定后，脚本会倒计时 ${secs} 秒，只记录坐标，不会执行点击。`
+        );
+        if (!ok) return;
+        button.disabled = true;
+        button.textContent = `校准中 ${secs}s...`;
+        addUiLog(`开始安全校准：请在 ${secs} 秒内把鼠标移到发送按钮中心。`);
+        const result = await api("/api/calibrate", {
+          method: "POST",
+          body: JSON.stringify({ countdown_sec: secs }),
+        });
+        qs("coords").value = `${result.click_x}, ${result.click_y}`;
+        addUiLog(`已记录坐标：x=${result.click_x}, y=${result.click_y}，已保存到 config.json。`);
+        await refreshStatus();
+        qs("coords").value = `${result.click_x}, ${result.click_y}`;
+        addUiLog(`校准完成：坐标已保存为 ${result.click_x}, ${result.click_y}。`);
+      } catch (err) {
+        addUiLog(`校准失败：${err.message}`);
+        alert(err.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = "安全校准坐标";
+      }
+    });
+
+    qs("dryRunBtn").addEventListener("click", async () => {
+      try {
+        const config = collectConfig();
+        await api("/api/run", {
+          method: "POST",
+          body: JSON.stringify({
+            dry_run: true,
+            target_time: config.target_time,
+            target_date: config.target_date,
+            send_delay_ms: config.send_delay_ms,
+          }),
+        });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("testDryRunBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/test-dry-run", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("runBtn").addEventListener("click", async () => {
+      try {
+        const config = collectConfig();
+        const confirmText = prompt("正式运行前请输入 YES 确认：");
+        if (confirmText !== "YES") {
+          alert("未输入 YES，已取消。");
+          return;
+        }
+        await api("/api/run", {
+          method: "POST",
+          body: JSON.stringify({
+            dry_run: false,
+            target_time: config.target_time,
+            target_date: config.target_date,
+            send_delay_ms: config.send_delay_ms,
+            confirm_text: confirmText,
+          }),
+        });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("stopBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/run/stop", { method: "POST", body: "{}" });
+        await refreshStatus();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("saveFeedbackBtn").addEventListener("click", async () => {
+      try {
+        qs("feedbackRunId").dataset.autofill = "manual";
+        await api("/api/feedback", {
+          method: "POST",
+          body: JSON.stringify({
+            run_id: qs("feedbackRunId").value.trim(),
+            observed_delta_ms: Number(qs("feedbackDeltaMs").value),
+            notes: qs("feedbackNotes").value.trim(),
+          }),
+        });
+        qs("feedbackDeltaMs").value = "";
+        qs("feedbackNotes").value = "";
+        await refreshStatus();
+        alert("反馈已保存。");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("applySuggestedDelayBtn").addEventListener("click", async () => {
+      try {
+        await api("/api/recommendation/apply", { method: "POST", body: "{}" });
+        uiState.configDirty = false;
+        await refreshStatus();
+        alert("建议 delay 已写回配置。");
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    qs("exportHistoryBtn").addEventListener("click", () => {
+      window.open("/api/history/export", "_blank");
+    });
+
+    qs("historyList").addEventListener("click", async (event) => {
+      const target = event.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+      const runId = target.dataset.runId || "";
+      if (action === "use-run-id") {
+        qs("feedbackRunId").value = runId;
+        qs("feedbackRunId").dataset.autofill = "manual";
+        return;
+      }
+      if (action === "fill-feedback") {
+        qs("feedbackRunId").value = runId;
+        qs("feedbackRunId").dataset.autofill = "manual";
+        const deltaText = prompt("请输入 observed_delta_ms。晚 200ms 填 200；早 120ms 填 -120。", target.dataset.feedback || "");
+        if (deltaText === null) return;
+        const notes = prompt("可选：输入这次观察备注。", qs("feedbackNotes").value || "");
+        await api("/api/feedback", {
+          method: "POST",
+          body: JSON.stringify({
+            run_id: runId,
+            observed_delta_ms: Number(deltaText),
+            notes: notes || "",
+          }),
+        });
+        await refreshStatus();
+      }
+    });
+
+    async function bootstrap() {
+      for (const id of configFieldIds) {
+        const el = qs(id);
+        if (el) {
+          el.addEventListener("input", () => {
+            uiState.configDirty = true;
+          });
+        }
+      }
+      await refreshStatus();
+      setInterval(async () => {
+        try {
+          await refreshStatus();
+        } catch (err) {
+          qs("logsBox").textContent = `状态获取失败: ${err.message}`;
+        }
+      }, 1000);
+    }
+
+    bootstrap().catch(err => {
+      qs("logsBox").textContent = `初始化失败: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
